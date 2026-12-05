@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Visite Électricité</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c98a00">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+body{margin:0}[hidden]{display:none!important}
+/* Mise en page : appli de terrain, une colonne, un écran par étape, la consigne de l'appareil en « écran LCD » */
+:root{
+  --bg:#f2f4f6; --surface:#ffffff; --ink:#16212c; --muted:#5a6775; --line:#d6dde4;
+  --accent:#c98a00; --accent-ink:#1b1400;
+  --ok:#1d7448; --ok-bg:#e1f2e8; --bad:#b42318; --bad-bg:#fbe6e3; --nv:#7d5800; --nv-bg:#faf0d2;
+  --info:#2c5d8c; --info-bg:#e4edf6; --mc:#6b4fa0; --mc-bg:#efe9f8;
+  --scr-bg:#1a2820; --scr-fg:#c6f0d2; --scr-dim:#7fae8e;
+  --f-disp:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f151b; --surface:#17202a; --ink:#e5ebf1; --muted:#9aa7b4; --line:#2b3745;
+  --accent:#f0b429; --accent-ink:#1b1400;
+  --ok:#5fc791; --ok-bg:#15301f; --bad:#ff8b7b; --bad-bg:#3b1a16; --nv:#f0c45a; --nv-bg:#3a2f12;
+  --info:#92bde9; --info-bg:#162a3e; --mc:#c3a8f0; --mc-bg:#2a2140;
+  --scr-bg:#0b1510; --scr-fg:#a8f0c0; --scr-dim:#5f9a74; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#17202a; --ink:#e5ebf1; --muted:#9aa7b4; --line:#2b3745;
+  --accent:#f0b429; --accent-ink:#1b1400;
+  --ok:#5fc791; --ok-bg:#15301f; --bad:#ff8b7b; --bad-bg:#3b1a16; --nv:#f0c45a; --nv-bg:#3a2f12;
+  --info:#92bde9; --info-bg:#162a3e; --mc:#c3a8f0; --mc-bg:#2a2140;
+  --scr-bg:#0b1510; --scr-fg:#a8f0c0; --scr-dim:#5f9a74; color-scheme:dark;}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:15px/1.5 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 32px}
+h1,h2,h3{font-family:var(--f-disp);font-weight:700;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:28px;line-height:1.1}
+h2{font-size:24px;line-height:1.15}
+h3{font-size:18px}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.stack{display:grid;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px;min-width:0}
+.sub{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.f{display:grid;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{min-height:76px;resize:vertical}
+input.num{font-family:var(--f-mono);font-size:18px}
+.btn{min-height:44px;border-radius:8px;padding:0 16px;font-weight:600;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+/* barre du haut */
+.top{padding-block:8px 6px;display:grid;gap:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dot.bad{background:var(--bad)} .dot.ok{background:var(--ok)}
+.save{font-size:12px;font-family:var(--f-mono)}
+/* écran de l'appareil */
+.screen{background:var(--scr-bg);color:var(--scr-fg);border-radius:10px;padding:12px 14px;font-family:var(--f-mono);font-size:14px;line-height:1.55}
+.screen .t{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--scr-dim);margin-bottom:6px}
+.screen ol{margin:0;padding-left:20px}
+.screen b{color:#fff;font-weight:500}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .screen b{color:var(--scr-fg)}}
+:root[data-theme="dark"] .screen b{color:var(--scr-fg)}
+/* boutons Oui / Non */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none;background:var(--surface)}
+.seg button{border:0;background:transparent;min-height:40px;min-width:48px;padding:0 10px;font-size:14px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{font-weight:700}
+.seg button[aria-pressed="true"][data-val="oui"]{background:var(--ok-bg);color:var(--ok)}
+.seg button[aria-pressed="true"][data-val="non"]{background:var(--bad-bg);color:var(--bad)}
+.seg button[aria-pressed="true"][data-val="nv"]{background:var(--nv-bg);color:var(--nv)}
+.seg button[aria-pressed="true"][data-val="so"]{background:var(--info-bg);color:var(--info)}
+.check{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}
+.check:first-of-type{border-top:0}
+.check .code{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.check .rq{grid-column:1/-1}
+@media (max-width:520px){.check{grid-template-columns:1fr}}
+/* verdicts */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.3}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.nv{background:var(--nv-bg);color:var(--nv)}
+.pill.info,.pill.so{background:var(--info-bg);color:var(--info)}
+.pill.mc{background:var(--mc-bg);color:var(--mc)}
+.pill.empty{background:transparent;color:var(--muted);font-weight:500;padding-left:0}
+.note{font-size:13px;color:var(--muted)}
+.tip{background:var(--info-bg);color:var(--info);border-radius:8px;padding:10px 12px;font-size:14px}
+.danger-box{background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad);border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600}
+/* photos */
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.ph{display:grid;gap:4px}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.ph input{min-height:36px;font-size:13px;padding:6px 8px}
+/* liste des visites */
+.visit{display:grid;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;width:100%}
+.visit .meta{font-size:13px;color:var(--muted)}
+.empty-state{border:1px dashed var(--line);border-radius:12px;padding:24px 16px;text-align:center;display:grid;gap:8px;justify-items:center}
+/* tableau des limites */
+.lim{width:100%;border-collapse:collapse;font-size:14px}
+.lim th,.lim td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.lim td{font-family:var(--f-mono)}
+.tbl{overflow-x:auto}
+/* récap */
+.list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.list li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.list .code{font-family:var(--f-mono);font-size:12px;padding-top:4px;min-width:70px}
+/* barre du bas */
+.bottom{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.bottom .in{display:flex;gap:10px;justify-content:space-between}
+.bottom .btn{flex:1}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+.dl{display:grid;gap:10px}
+.okmsg{color:var(--ok);font-size:14px}
+.errmsg{color:var(--bad);font-size:14px}
+</style>
+</head><body>
+<div class="wrap" id="app">
+  <div class="stack" style="padding-top:24px">
+    <span class="eyebrow">Diag Expert · Électricité</span>
+    <h1>Visite Électricité</h1>
+    <p class="muted">Chargement des visites…</p>
+  </div>
+</div>
+<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="impIn" accept=".json,application/json" hidden>
+
+<script>
+(function(){
+"use strict";
+var app=document.getElementById('app');
+var fileIn=document.getElementById('fileIn');
+
+/* ---------- Contenu métier ---------- */
+var STEPS=[
+  {k:'dossier',t:'Dossier'},
+  {k:'agcp',t:'Disjoncteur EDF'},
+  {k:'terre',t:'Terre'},
+  {k:'ddr',t:'Différentiels'},
+  {k:'prises',t:'Prises'},
+  {k:'lep',t:'Tuyaux et appareils'},
+  {k:'sdb',t:'Salle de bains'},
+  {k:'piscine',t:'Piscine'},
+  {k:'circuits',t:'Tableau'},
+  {k:'visuel',t:'Contrôle visuel'},
+  {k:'recap',t:'Récapitulatif'}
+];
+var AGCP=[
+  ['c','B1.3 c',"Coupe toute l'installation"],
+  ['g','B1.3 g','À moins de 1,80 m du sol (ou marche, estrade)'],
+  ['h','B1.3 h','Accès sans trappe'],
+  ['i','B1.3 i','Accessible sans clé ni outil'],
+  ['j','B1.3 j',"Pas sous un point d'eau, ni au-dessus de feux ou de plaques"]
+];
+var VISUEL=[
+  {g:'Contacts directs (B7)',items:[
+    ['b7a','B7.3 a','Enveloppes des matériels en place et non abîmées'],
+    ['b7b','B7.3 b','Isolant des fils en bon état'],
+    ['b7d','B7.3 d','Aucune connexion avec des parties nues sous tension'],
+    ['b7e','B7.3 e','Aucun disjoncteur ou fusible avec des parties nues sous tension']]},
+  {g:'Matériel vétuste ou inadapté (B8)',items:[
+    ['b8a','B8.3 a','Aucun matériel vétuste (fusibles à tabatière, douilles laiton…)'],
+    ['b8b','B8.3 b',"Aucun matériel inadapté à l'usage"],
+    ['b8c','B8.3 c','Aucun fil vert et jaune utilisé comme fil actif'],
+    ['b8e','B8.3 e','Fils protégés (conduits, goulottes, plinthes)']]},
+  {g:'Parties métalliques reliées à la terre (B3)',items:[
+    ['b337','B3.3.7 a','Conduits métalliques reliés à la terre'],
+    ['b338','B3.3.8 a','Huisseries ou goulottes métalliques reliées à la terre'],
+    ['b339','B3.3.9 b','Boîtes de connexion métalliques reliées à la terre']]},
+  {g:'Tableau (B4)',items:[
+    ['b43h','B4.3 h',"Aucune trace d'échauffement"]]},
+  {g:'Parties communes (B9)',items:[
+    ['b9','B9.3.2 a','Parties communes alimentées depuis le logement : bien installé']]},
+  {g:'Informations complémentaires (B11, ce ne sont pas des anomalies)',info:true,items:[
+    ['b11b1','B11 b1','Toutes les prises sont à obturateur'],
+    ['b11c1','B11 c1','Toutes les prises ont un puits de 15 mm']]}
+];
+var LIM={disj:{'1.5':16,'2.5':20,'4':25,'6':32},fus:{'1.5':10,'2.5':16,'4':20,'6':32}};
+var SECTIONS=[['<1.13','Moins de 1,13 mm² (très ancien)'],['1.5','1,5 mm²'],['2.5','2,5 mm²'],['4','4 mm²'],['6','6 mm²'],['10','10 mm²'],['autre','Autre']];
+var SENS=['30','100','300','500','650'];
+var APPAREILS=['Four','Plaque de cuisson','Lave-vaisselle','Lave-linge','Sèche-linge','Réfrigérateur','Congélateur','Micro-ondes','Hotte','Chauffe-eau'];
+var LEP_EL=[{g:'Canalisations',o:['Eau','Gaz','Chauffage','Évacuation','Climatisation']},{g:'Appareils (carcasse métallique)',o:APPAREILS}];
+var SDB_EL=['Eau froide','Eau chaude','Baignoire','Receveur de douche','Sèche-serviette','Radiateur','Évacuation'];
+var PISC_EL=['Échelle','Main courante','Margelle ou dalle métallique','Local technique (pompe, filtre)','Projecteur (enjoliveur métallique)','Bonde, buses de refoulement','Autre élément métallique'];
+var PISC=[
+  ['pa','B10.3.1 a','Rien à moins de 2 m du bord (ni prise, ni interrupteur) ; entre 2 et 3,5 m, prises protégées par un 30 mA'],
+  ['pb','B10.3.1 b','À moins de 3,5 m du bord : câbles sans gaine métallique, seulement pour les appareils de la piscine'],
+  ['pc','B10.3.1 c','Local technique (pompe, filtre) : matériel bien installé, coffret fermé, en bon état'],
+  ['pd','B10.3.1 d','Éclairage du bassin en très basse tension (12 V), transformateur à plus de 3,5 m du bord']
+];
+var LBL={oui:'Oui',non:'Non',nv:'N.V.',so:'S.O.'};
+var HORS_TENSION='<div class="danger-box" role="alert">⚠ Mesure HORS TENSION uniquement. Coupez le disjoncteur général avant de brancher les pinces. Faites d’abord la terre, les différentiels et les prises (sous tension), puis les mesures R LOW. Remettez le courant à la fin.</div>';
+
+/* ---------- État ---------- */
+var db=null, assets=true, visits=[], loaded=false, failed='', listMsg='';
+var impIn=document.getElementById('impIn');
+
+/* ---------- Mémoire de la tablette (sans réseau) ----------
+   Visites : IndexedDB « visite-electricite », magasin « visites » (clé = id).
+   Photos  : magasin « photos » (clé = id, valeur = image). */
+var IDB=null, URLS={};
+function idbOpen(){return new Promise(function(ok,ko){
+  if(!window.indexedDB){ko(new Error('no idb'));return;}
+  var r=indexedDB.open('visite-electricite',1);
+  r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains('visites'))d.createObjectStore('visites');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');};
+  r.onsuccess=function(){ok(r.result);}; r.onerror=function(){ko(r.error);};
+});}
+function idbDo(store,mode,fn){return new Promise(function(ok,ko){
+  var t=IDB.transaction(store,mode), q=fn(t.objectStore(store)), res;
+  if(q)q.onsuccess=function(){res=q.result;};
+  t.oncomplete=function(){ok(res);}; t.onerror=t.onabort=function(){ko(t.error);};
+});}
+function idbAll(store){return new Promise(function(ok,ko){
+  var out=[], t=IDB.transaction(store,'readonly'), c=t.objectStore(store).openCursor();
+  c.onsuccess=function(){var cu=c.result;if(cu){out.push({k:cu.key,v:cu.value});cu.continue();}};
+  t.oncomplete=function(){ok(out);}; t.onerror=function(){ko(t.error);};
+});}
+function newId(){return 'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function sortVisits(){visits.sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);});}
+function keepLocal(id,body){var o=clone(body);o.id=id;var i=visits.map(function(v){return v.id;}).indexOf(id);if(i>=0)visits[i]=o;else visits.push(o);sortVisits();}
+db={
+  doc:function(path){var id=path.split('/')[1];return {
+    set:function(body){return idbDo('visites','readwrite',function(s){return s.put(body,id);}).then(function(){keepLocal(id,body);});},
+    delete:function(){return idbDo('visites','readwrite',function(s){return s.delete(id);}).then(function(){visits=visits.filter(function(v){return v.id!==id;});});}
+  };}
+};
+var photoStore={
+  upload:function(blob){var id=newId();return idbDo('photos','readwrite',function(s){return s.put(blob,id);}).then(function(){return {id:id};});},
+  delete:function(id){if(URLS[id]){try{URL.revokeObjectURL(URLS[id]);}catch(e){}delete URLS[id];}return idbDo('photos','readwrite',function(s){return s.delete(id);});},
+  get:function(id){return idbDo('photos','readonly',function(s){return s.get(id);});}
+};
+assets=photoStore;
+function fillPhotos(){
+  app.querySelectorAll('img[data-pid]').forEach(function(img){
+    var id=img.getAttribute('data-pid'); if(img.getAttribute('src'))return;
+    if(URLS[id]){img.src=URLS[id];return;}
+    photoStore.get(id).then(function(b){ if(!b)return; if(!URLS[id])URLS[id]=URL.createObjectURL(b); img.src=URLS[id]; },function(){});
+  });
+}
+function blobToData(b){return new Promise(function(ok,ko){var r=new FileReader();r.onload=function(){ok(r.result);};r.onerror=function(){ko(r.error);};r.readAsDataURL(b);});}
+function dataToBlob(s){var m=/^data:([^;,]+)?(;base64)?,(.*)$/.exec(s||'');if(!m)return null;var raw=m[2]?atob(m[3]):decodeURIComponent(m[3]);var a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return new Blob([a],{type:m[1]||'image/jpeg'});}
+function fileName(list){
+  var d=today(), one=list.length===1?String(list[0].client||'visite').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40):'toutes';
+  return 'visite-electricite-'+one+'-'+d+'.json';
+}
+function exportVisits(ids,info){
+  if(cur&&dirty)flush();
+  var list=visits.filter(function(v){return !ids||ids.indexOf(v.id)>=0;});
+  if(!list.length){info('Aucune visite à envoyer.',true);return;}
+  info('Préparation du fichier…');
+  var out={app:'visite-electricite',version:1,exportedAt:new Date().toISOString(),visites:{},photos:{}}, jobs=[];
+  list.forEach(function(v){var o=clone(v);delete o.id;out.visites[v.id]=o;
+    (v.photos||[]).forEach(function(p){jobs.push(photoStore.get(p.id).then(function(b){return b?blobToData(b):null;}).then(function(u){if(u)out.photos[p.id]=u;},function(){}));});});
+  Promise.all(jobs).then(function(){
+    var name=fileName(list), np=Object.keys(out.photos).length;
+    var blob=new Blob([JSON.stringify(out)],{type:'application/json'});
+    var file=null; try{file=new File([blob],name,{type:'application/json'});}catch(e){}
+    var done='Fichier « '+name+' » prêt ('+list.length+' visite'+(list.length>1?'s':'')+', '+np+' photo'+(np>1?'s':'')+'). Envoyez-le par mail à l’agent Électricité.';
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'Visite électricité',text:'Visite électricité pour l’agent'}).then(function(){info(done);},function(e){
+        if(e&&e.name==='AbortError'){info('Envoi annulé.');return;} download(blob,name); info(done+' (enregistré dans Téléchargements)');});
+    } else { download(blob,name); info(done+' (enregistré dans Téléchargements)'); }
+  },function(){info('Le fichier n’a pas pu être préparé.',true);});
+}
+function download(blob,name){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href);},60000);}
+function importFile(f){
+  var r=new FileReader();
+  r.onload=function(){
+    var data; try{data=JSON.parse(r.result);}catch(e){listMsg='Fichier illisible.';renderList();return;}
+    var V=data&&data.visites, P=(data&&data.photos)||{}, ids=V?Object.keys(V):[], n=0, jobs=[];
+    if(!ids.length){listMsg='Aucune visite dans ce fichier.';renderList();return;}
+    ids.forEach(function(id){
+      var doc=V[id], mine=visits.filter(function(v){return v.id===id;})[0];
+      if(mine&&(mine.updatedAt||0)>=(doc.updatedAt||0))return;
+      n++; jobs.push(db.doc('visites/'+id).set(doc));
+      (doc.photos||[]).forEach(function(p){var b=dataToBlob(P[p.id]);if(b)jobs.push(idbDo('photos','readwrite',function(s){return s.put(b,p.id);}));});
+    });
+    Promise.all(jobs).then(function(){listMsg=n?(n+' visite'+(n>1?'s':'')+' ajoutée'+(n>1?'s':'')+' sur la tablette.'):'Ces visites sont déjà sur la tablette (rien de changé).';renderList();},
+      function(){listMsg='L’import a échoué (mémoire pleine ?).';renderList();});
+  };
+  r.readAsText(f);
+}
+impIn.addEventListener('change',function(){var f=impIn.files&&impIn.files[0];if(f)importFile(f);impIn.value='';});
+var cur=null, draft=null, step=0;
+var dirty=false, saving=false, saveTimer=null, saveState='ok';
+
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function newPiscine(){return {presente:null,type:'',ddr30:null,local:'',el:[{el:'Échelle',v:''},{el:'Main courante',v:''},{el:'Local technique (pompe, filtre)',v:''}]};}
+function newVisit(client,adresse){
+  return {
+    client:client||'', adresse:adresse||'', date:today(), type:'vente', annee:'', courant:'oui', statut:'en_cours',
+    agcp:{lieu:'logement', reglage:''},
+    terre:{sens:'500', z:'', prise:''},
+    ddr:[{nom:'Disjoncteur EDF', sens:'500', protege:'tout', i:'', coupe:null, bouton:null}],
+    lep:[{el:'Eau',v:''},{el:'Gaz',v:''},{el:'Chauffage',v:''}],
+    prises:{a1:null,a1p:'',a2:null,a2p:'',a3:null,a3p:'',mc:null},
+    sdb:[{nom:'Salle de bains',el:[{el:'Eau froide',v:''},{el:'Eau chaude',v:''},{el:'Sèche-serviette',v:''}],zones:null,zonesRq:''}],
+    circuits:[{nom:'Éclairage',type:'disj',cal:'',sec:'1.5'},{nom:'Prises',type:'disj',cal:'',sec:'2.5'}],
+    piscine:newPiscine(),
+    visuel:{b9:'so'}, rq:{}, notes:'', photos:[],
+    createdAt:Date.now(), updatedAt:Date.now()
+  };
+}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function getP(o,p){return p.split('.').reduce(function(a,k){return a==null?undefined:a[k];},o);}
+function setP(o,p,v){var ks=p.split('.');var last=ks.pop();var t=ks.reduce(function(a,k){if(a[k]==null)a[k]={};return a[k];},o);t[last]=v;}
+function num(x){if(x==null)return null;var s=String(x).trim().toUpperCase();if(!s)return null;if(s==='OL'||s.charAt(0)==='>')return Infinity;var n=parseFloat(s.replace(',','.'));return isNaN(n)?null:n;}
+function fmt(n){return n===Infinity?'OL':String(Math.round(n*100)/100).replace('.',',');}
+
+/* ---------- Analyse (règles validées avec Akila) ---------- */
+function analyse(d){
+  var v={}, anom=[], nv=[], mc=[], ic=[];
+  function put(key,s,t,code,stepK,detail){
+    v[key]={s:s,t:t};
+    if(s==='bad')anom.push({code:code,t:detail||t,step:stepK});
+    if(s==='nv')nv.push({code:code,t:detail||t,step:stepK});
+    if(s==='mc')mc.push({code:code,t:detail||t,step:stepK});
+  }
+  function check(obj,it,stepK,prefix,info){
+    var val=obj?obj[it[0]]:null, key=prefix+'_'+it[0], rq=(d.rq||{})[key];
+    var det=it[2]+(rq?' : '+rq:'');
+    if(info){ if(val==='oui'||val==='non') ic.push({code:it[1],t:it[2]+' : '+LBL[val]}); return; }
+    if(val==='non')put(key,'bad','Anomalie',it[1],stepK,det);
+    else if(val==='nv')put(key,'nv','Non vérifiable',it[1],stepK,det);
+  }
+  var noPower=d.courant==='non';
+  AGCP.forEach(function(it){check(d.agcp,it,'agcp','agcp');});
+
+  // Terre
+  var sens=num(d.terre&&d.terre.sens), z=num(d.terre&&d.terre.z);
+  var lim=sens?50/(sens/1000):null;
+  if(z==null){ if(noPower)put('terre','nv','Non vérifiable (pas de courant)','B3.3.1 d','terre','Résistance de terre : pas de courant');
+    else put('terre','empty','Tapez la valeur Z'); }
+  else if(z===Infinity)put('terre','bad','Pas de terre','B3.3.1 d','terre','Pas de prise de terre mesurable');
+  else if(lim!=null&&z<=lim)put('terre','ok','Z = '+fmt(z)+' Ω ≤ '+fmt(Math.floor(lim))+' Ω : terre adaptée');
+  else if(lim!=null)put('terre','bad','Z = '+fmt(z)+' Ω > '+fmt(Math.floor(lim))+' Ω','B3.3.1 d','terre','Résistance de terre '+fmt(z)+' Ω trop élevée pour un différentiel de '+sens+' mA (max '+fmt(Math.floor(lim))+' Ω)');
+
+  // Différentiels
+  var ddr=d.ddr||[];
+  if(!ddr.length)anom.push({code:'B2.3.1 a',t:'Aucun dispositif différentiel',step:'ddr'});
+  var a1=false,a2=false;
+  ddr.forEach(function(r,i){
+    var s=num(r.sens), I=num(r.i), nom=r.nom||('Différentiel '+(i+1));
+    if(r.coupe==='non')put('ddr.'+i,'bad','Ne coupe pas','B2.3.1 h','ddr',nom+' ('+(s||'?')+' mA) ne coupe pas à l’essai');
+    else if(r.coupe==='nv')put('ddr.'+i,'nv','Non vérifiable','B2.3.1 h','ddr',nom+' : essai non réalisé');
+    else if(I!=null&&s!=null&&I>s)put('ddr.'+i,'bad','Coupe à '+fmt(I)+' mA > '+s+' mA','B2.3.1 h','ddr',nom+' coupe à '+fmt(I)+' mA, au-dessus de sa sensibilité '+s+' mA');
+    else if(I!=null&&s!=null)put('ddr.'+i,'ok','Coupe à '+fmt(I)+' mA ≤ '+s+' mA');
+    else if(r.coupe==='oui')put('ddr.'+i,'ok','Coupe à l’essai');
+    else if(noPower)put('ddr.'+i,'nv','Non vérifiable (pas de courant)','B2.3.1 h','ddr',nom+' : pas de courant');
+    else put('ddr.'+i,'empty','Faites l’essai DDR I');
+    if(r.bouton==='non')put('ddr.'+i+'.b','bad','Bouton test sans effet','B2.3.1 i','ddr',nom+' : le bouton test ne fait pas couper');
+    else if(r.bouton==='nv')put('ddr.'+i+'.b','nv','Bouton test non vérifié','B2.3.1 i','ddr',nom+' : bouton test non vérifié');
+    var T=num(r.t), Tmax=String(r.type||'').indexOf('S')>=0?500:300;
+    if(T!=null){ if(T>Tmax)put('ddr.'+i+'.t','info','Temps '+fmt(T)+' ms > '+Tmax+' ms : à vérifier'); else put('ddr.'+i+'.t','ok','Temps '+fmt(T)+' ms'); }
+    if(r.protege==='tout'&&s!=null&&s>650)put('ddr.'+i+'.f','bad','Plus de 650 mA','B2.3.1 f','ddr',nom+' : sensibilité '+s+' mA, au-dessus de 650 mA');
+    if(s!=null&&s<=30&&r.coupe!=='non'){ if(r.protege==='tout')a1=true; else a2=true; }
+  });
+  if(ddr.length){
+    if(a1){ic.push({code:'B11 a1',t:'Toute l’installation protégée par un différentiel 30 mA : Oui'});v.ic30={s:'info',t:'B11 a1 : tout est protégé par un 30 mA'};}
+    else if(a2){ic.push({code:'B11 a2',t:'Une partie seulement protégée par un différentiel 30 mA'});v.ic30={s:'info',t:'B11 a2 : une partie seulement est protégée par un 30 mA'};}
+    else {ic.push({code:'B11 a1',t:'Aucun différentiel 30 mA'});v.ic30={s:'info',t:'B11 : aucun différentiel 30 mA'};}
+  }
+
+  // Liaison équipotentielle principale
+  (d.lep||[]).forEach(function(r,i){
+    var raw=String(r.v||'').trim().toUpperCase(), x=num(r.v), el=r.el||'Canalisation';
+    var app=APPAREILS.indexOf(r.el)>=0, code=app?'B3.3.6 a2/a3':'B3.3.4 a', quoi=app?el+' : carcasse non reliée à la terre (vérifier sa prise ou son circuit)':el+' : pas de liaison à la terre';
+    if(raw==='SO')put('lep.'+i,'so','Sans objet');
+    else if(x==null)put('lep.'+i,'empty','Tapez R (Ω), OL ou SO');
+    else if(x===Infinity)put('lep.'+i,'bad','Pas de liaison',code,'lep',quoi+' (OL)');
+    else if(x<=2)put('lep.'+i,'ok','R = '+fmt(x)+' Ω ≤ 2 Ω');
+    else put('lep.'+i,'bad','R = '+fmt(x)+' Ω > 2 Ω',code,'lep',(app?quoi+' – ':el+' : ')+fmt(x)+' Ω (au-dessus de 2 Ω)');
+  });
+
+  // Prises
+  var P=d.prises||{}, compense=P.mc==='oui';
+  [['a1','B3.3.6 a1','Prises sans broche de terre'],['a2','B3.3.6 a2','Prises avec broche de terre non reliée'],['a3','B3.3.6 a3','Circuits (hors prises) non reliés à la terre']].forEach(function(q){
+    var val=P[q[0]], lieux=P[q[0]+'p'], det=q[2]+(lieux?' : '+lieux:'');
+    if(val==='non'){ if(compense)put('prises.'+q[0],'mc','Compensé par un 30 mA (B3.3.6.1)','B3.3.6.1','prises',det+' – compensé par un différentiel 30 mA');
+      else put('prises.'+q[0],'bad','Anomalie','B3.3.6 '+q[0],'prises',det); }
+    else if(val==='nv')put('prises.'+q[0],'nv','Non vérifiable','B3.3.6 '+q[0],'prises',det);
+    else if(val==='oui')put('prises.'+q[0],'ok','Conforme');
+    else if(val==='so')put('prises.'+q[0],'so','Sans objet');
+  });
+
+  // Salles de bains
+  (d.sdb||[]).forEach(function(r,ri){
+    (r.el||[]).forEach(function(e,ei){
+      var raw=String(e.v||'').trim().toUpperCase(), x=num(e.v), lab=(r.nom||'Salle d’eau')+' – '+(e.el||'élément');
+      if(raw==='SO')put('sdb.'+ri+'.'+ei,'so','Sans objet');
+      else if(x==null)put('sdb.'+ri+'.'+ei,'empty','Tapez R (Ω), OL ou SO');
+      else if(x===Infinity)put('sdb.'+ri+'.'+ei,'bad','Pas de liaison','B5.3 a','sdb',lab+' : pas de liaison (OL)');
+      else if(x<=2)put('sdb.'+ri+'.'+ei,'ok','R = '+fmt(x)+' Ω ≤ 2 Ω');
+      else put('sdb.'+ri+'.'+ei,'bad','R = '+fmt(x)+' Ω > 2 Ω','B5.3 a','sdb',lab+' : '+fmt(x)+' Ω (au-dessus de 2 Ω)');
+    });
+    if(r.zones==='non')put('sdb.'+ri+'.z','bad','Anomalie','B6.3.1 a','sdb',(r.nom||'Salle d’eau')+' : matériel ne respectant pas les zones'+(r.zonesRq?' – '+r.zonesRq:''));
+    else if(r.zones==='nv')put('sdb.'+ri+'.z','nv','Non vérifiable','B6.3.1 a','sdb',(r.nom||'Salle d’eau')+' : zones non vérifiées');
+  });
+
+  // Circuits
+  (d.circuits||[]).forEach(function(c,i){
+    var nom=c.nom||('Circuit '+(i+1)), cal=num(c.cal), L=(LIM[c.type]||{})[c.sec];
+    var typ=c.type==='fus'?'fusible':'disjoncteur';
+    if(c.sec==='<1.13')put('circ.'+i,'bad','Fil trop fin','B8.3 d','circuits',nom+' : fil de moins de 1,13 mm²');
+    else if(cal==null)put('circ.'+i,'empty','Tapez le calibre');
+    else if(!L)put('circ.'+i,'info',typ+' '+fmt(cal)+' A : à vérifier dans la norme');
+    else if(cal<=L)put('circ.'+i,'ok',typ+' '+fmt(cal)+' A ≤ '+L+' A');
+    else put('circ.'+i,'bad',typ+' '+fmt(cal)+' A > '+L+' A','B4.3 e','circuits',nom+' : '+typ+' '+fmt(cal)+' A sur un fil de '+String(c.sec).replace('.',',')+' mm² (maximum '+L+' A)');
+  });
+
+  // Piscine (B10)
+  var PS=d.piscine||{};
+  if(PS.presente==='oui'){
+    PISC.forEach(function(it){check(PS,it,'piscine','pis');});
+    if(PS.ddr30==='non')put('pis.ddr','bad','Pas de 30 mA','B10.3.1 a','piscine','Circuits de la piscine non protégés par un différentiel 30 mA');
+    else if(PS.ddr30==='nv')put('pis.ddr','nv','Non vérifiable','B10.3.1 a','piscine','Protection 30 mA de la piscine non vérifiée');
+    else if(PS.ddr30==='oui')put('pis.ddr','ok','Protégé par un 30 mA');
+    (PS.el||[]).forEach(function(e,i){
+      var raw=String(e.v||'').trim().toUpperCase(), x=num(e.v), lab='Piscine – '+(e.el||'élément');
+      if(raw==='SO')put('pis.'+i,'so','Sans objet');
+      else if(x==null)put('pis.'+i,'empty','Tapez R (Ω), OL ou SO');
+      else if(x===Infinity)put('pis.'+i,'bad','Pas de liaison','B10.3.1 e','piscine',lab+' : pas de liaison (OL)');
+      else if(x<=2)put('pis.'+i,'ok','R = '+fmt(x)+' Ω ≤ 2 Ω');
+      else put('pis.'+i,'bad','R = '+fmt(x)+' Ω > 2 Ω','B10.3.1 e','piscine',lab+' : '+fmt(x)+' Ω (au-dessus de 2 Ω)');
+    });
+  }
+
+  // Visuel
+  VISUEL.forEach(function(g){g.items.forEach(function(it){check(d.visuel,it,'visuel','vis',g.info);});});
+
+  var byStep={};
+  anom.forEach(function(a){byStep[a.step]=(byStep[a.step]||0)+1;});
+  return {v:v,anom:anom,nv:nv,mc:mc,ic:ic,byStep:byStep};
+}
+
+/* ---------- Petits morceaux d'interface ---------- */
+function pill(x){ if(!x)return ''; return '<span class="pill '+x.s+'">'+esc(x.t)+'</span>'; }
+function seg(path,val,opts){
+  opts=opts||['oui','non','nv','so'];
+  return '<span class="seg" role="group">'+opts.map(function(o){
+    return '<button type="button" data-seg="'+path+'" data-val="'+o+'" aria-pressed="'+(val===o)+'">'+LBL[o]+'</button>';
+  }).join('')+'</span>';
+}
+function inp(path,val,o){o=o||{};
+  return '<input id="i_'+path.replace(/\./g,'_')+'" data-p="'+path+'" value="'+esc(val)+'"'+(o.num?' class="num" inputmode="decimal"':'')+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.type?' type="'+o.type+'"':'')+'>';
+}
+function sel(path,val,opts,rr){
+  return '<select id="s_'+path.replace(/\./g,'_')+'" data-p="'+path+'"'+(rr?' data-rr="1"':'')+'>'+opts.map(function(o){
+    var k=Array.isArray(o)?o[0]:o, l=Array.isArray(o)?o[1]:o;
+    return '<option value="'+esc(k)+'"'+(String(val)===String(k)?' selected':'')+'>'+esc(l)+'</option>';
+  }).join('')+'</select>';
+}
+function field(label,html){return '<label class="f"><span>'+label+'</span>'+html+'</label>';}
+function screen(title,lines){return '<div class="screen"><div class="t">'+title+'</div><ol>'+lines.map(function(l){return '<li>'+l+'</li>';}).join('')+'</ol></div>';}
+function vbox(key){return '<div data-v="'+key+'"></div>';}
+function checkRows(objPath,obj,items,prefix,info){
+  return items.map(function(it){
+    var val=obj?obj[it[0]]:null, rqKey=prefix+'_'+it[0];
+    return '<div class="check"><div><div class="code">'+it[1]+'</div><div>'+esc(it[2])+'</div></div>'+
+      seg(objPath+'.'+it[0],val)+
+      (val==='non'&&!info?'<div class="rq">'+inp('rq.'+rqKey,(draft.rq||{})[rqKey]||'',{ph:'Ce que vous avez vu (pièce, détail)'})+'</div>':'')+
+    '</div>';
+  }).join('');
+}
+function photoBlock(k){
+  var list=(draft.photos||[]).map(function(p,i){return {p:p,i:i};}).filter(function(x){return x.p.etape===k;});
+  var h='<div class="card"><div class="spread"><h3>Photos</h3>';
+  h+= assets?'<button type="button" class="btn small" data-photo="'+k+'">＋ Ajouter une photo</button>':'<span class="note">Photos indisponibles sur cet appareil</span>';
+  h+='</div>';
+  if(list.length){
+    h+='<div class="photos">'+list.map(function(x){
+      return '<div class="ph"><img data-pid="'+esc(x.p.id)+'" alt="'+esc(x.p.legende||'Photo')+'" loading="lazy">'+
+        inp('photos.'+x.i+'.legende',x.p.legende||'',{ph:'Légende'})+
+        '<button type="button" class="btn small ghost danger" data-delphoto="'+x.i+'">Retirer</button></div>';
+    }).join('')+'</div>';
+  } else h+='<p class="note">Aucune photo pour cette étape.</p>';
+  return h+'</div>';
+}
+
+/* ---------- Étapes ---------- */
+function stepDossier(d){
+  var age=num(d.annee)!=null?(new Date().getFullYear()-num(d.annee)):null;
+  return '<div class="card">'+
+    field('Client',inp('client',d.client,{ph:'Nom du client'}))+
+    field('Adresse du bien',inp('adresse',d.adresse,{ph:'Adresse'}))+
+    '<div class="grid2">'+field('Date',inp('date',d.date,{type:'date'}))+field('Mission',sel('type',d.type,[['vente','Vente'],['location','Location']]))+'</div>'+
+    '<div class="grid2">'+field('Année de l’installation',inp('annee',d.annee,{num:1,ph:'ex. 1985'}))+
+      '<div class="f"><span class="note">Courant présent dans le logement ?</span>'+seg('courant',d.courant,['oui','non'])+'</div></div>'+
+    (age!=null&&age<15?'<div class="tip">Installation de moins de 15 ans : le diagnostic n’est pas obligatoire.</div>':'')+
+    (d.courant==='non'?'<div class="tip">Sans courant, la terre et les différentiels passeront en non vérifiable (E2).</div>':'')+
+    field('Notes',('<textarea id="t_notes" data-p="notes" placeholder="Remarques générales">'+esc(d.notes)+'</textarea>'))+
+  '</div>'+photoBlock('dossier')+
+  '<div class="card"><h3>Supprimer cette visite</h3><p class="note">Efface la visite, ses mesures et ses photos, définitivement. Il faut appuyer deux fois pour confirmer.</p>'+
+  '<button type="button" class="btn danger" data-delvisit="1">Supprimer cette visite</button></div>';
+}
+function stepAgcp(d){
+  return '<div class="card"><div class="grid2">'+
+    field('Emplacement',sel('agcp.lieu',d.agcp.lieu,[['logement','Dans le logement'],['annexe','Annexe en accès direct'],['exterieur','Extérieur (palier, cave…)']]))+
+    field('Réglage du disjoncteur (A)',inp('agcp.reglage',d.agcp.reglage,{num:1,ph:'ex. 45'}))+
+    field('N° du compteur (ou PDL)',inp('agcp.compteur',d.agcp.compteur||'',{ph:'ex. 14 chiffres'}))+
+  '</div><div class="tip">📷 Photo du compteur : prenez-la ci-dessous, avec le numéro bien lisible.</div></div>'+
+  '<div class="card"><h3>Appareil général de commande (B1)</h3><div>'+checkRows('agcp',d.agcp,AGCP,'agcp')+'</div></div>'+photoBlock('agcp');
+}
+function stepTerre(d){
+  return screen('Sur le MW9660 · Zs ddr (sous tension)',[
+    'Menu <b>ZLoop</b> → sous-fonction <b>Zs ddr</b>','Régler les <b>3 paramètres sur « --- »</b>','Cordon secteur dans une prise (ou tri-filaire au tableau)','<b>TEST</b>, puis lire <b>Z</b> (Ω)','Comparer avec le différentiel de plus fort calibre (l’AGCP)'])+
+  '<div class="card"><div class="grid2">'+
+    field('Différentiel principal (mA)',sel('terre.sens',d.terre.sens,SENS))+
+    field('Z mesuré (Ω)',inp('terre.z',d.terre.z,{num:1,ph:'ex. 12,2'}))+
+  '</div>'+field('Prise utilisée',inp('terre.prise',d.terre.prise,{ph:'ex. séjour'}))+
+  vbox('terre')+'<p class="note">Limite : 50 V ÷ sensibilité (100 Ω pour 500 mA, 77 Ω pour 650 mA). Le rouge « fusible » de l’appareil ne compte pas.</p><div class="tip">Valeur trop haute ou bizarre ? Refaites un Zs ddr sur une prise d’une <b>autre pièce</b> (ou au tableau) avant de conclure, et notez les deux valeurs.</div></div>'+photoBlock('terre');
+}
+function stepDdr(d){
+  var rows=(d.ddr||[]).map(function(r,i){
+    return '<div class="sub"><div class="spread"><strong>'+esc(r.nom||('Différentiel '+(i+1)))+'</strong><button type="button" class="btn small ghost danger" data-del="ddr.'+i+'">Retirer</button></div>'+
+      '<div class="grid2">'+field('Nom',inp('ddr.'+i+'.nom',r.nom,{ph:'ex. Interrupteur différentiel 1'}))+
+      field('Sensibilité (mA)',sel('ddr.'+i+'.sens',r.sens,SENS))+
+      field('Protège',sel('ddr.'+i+'.protege',r.protege,[['tout','Toute l’installation'],['partie','Une partie des circuits']]))+
+      field('Type',sel('ddr.'+i+'.type',r.type||'AC',[['AC','AC'],['A','A'],['AC-S','AC retardé (S)'],['A-S','A retardé (S)']]))+
+      field('Courant de coupure I (mA)',inp('ddr.'+i+'.i',r.i,{num:1,ph:'ex. 320'}))+
+      field('Temps de coupure (ms)',inp('ddr.'+i+'.t',r.t,{num:1,ph:'ex. 25'}))+'</div>'+
+      '<div class="row"><span class="note">A coupé à l’essai ?</span>'+seg('ddr.'+i+'.coupe',r.coupe,['oui','non','nv'])+'</div>'+
+      '<div class="row"><span class="note">Bouton test du différentiel ?</span>'+seg('ddr.'+i+'.bouton',r.bouton)+'</div>'+
+      vbox('ddr.'+i)+vbox('ddr.'+i+'.t')+vbox('ddr.'+i+'.b')+vbox('ddr.'+i+'.f')+'</div>';
+  }).join('');
+  return screen('Sur le MW9660 · DDR i (sous tension, ça coupe)',[
+    'Fonction <b>DDR</b> → sous-fonction <b>DDR i</b> (ou DDR t, multiplicateur ×1)','Régler la <b>sensibilité</b> (mA) et le <b>type</b> du différentiel testé (A, AC, retardé S)','Cordon secteur dans une prise située après ce différentiel · <b>TEST</b> (prévenir le client)','Lire <b>I</b> et aussi le <b>temps</b> de coupure affiché','Réarmer, puis appuyer sur le bouton test du différentiel'])+
+  '<div class="card">'+(rows||'<p class="note">Aucun différentiel noté.</p>')+
+    '<button type="button" class="btn" data-add="ddr">＋ Ajouter un différentiel</button>'+vbox('ic30')+'</div>'+photoBlock('ddr');
+}
+function elField(path,r,opts){
+  var groups=opts[0]&&opts[0].o?opts:[{g:'',o:opts}];
+  var all=[].concat.apply([],groups.map(function(g){return g.o;}));
+  var custom=r.autre||(r.el&&all.indexOf(r.el)<0);
+  var val=custom?'Autre':(r.el||'');
+  function o(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}
+  var h='<select id="e_'+path.replace(/\./g,'_')+'" data-elsel="'+path+'"><option value="">Choisir…</option>'+
+    groups.map(function(g){var inner=g.o.map(o).join('');return g.g?'<optgroup label="'+esc(g.g)+'">'+inner+'</optgroup>':inner;}).join('')+
+    o('Autre')+'</select>';
+  if(custom)h+=inp(path+'.el',r.el,{ph:'Préciser'});
+  return '<div class="f"><span>Élément</span>'+h+'</div>';
+}
+function rowsMeasure(listPath,list,vprefix,opts){
+  return list.map(function(r,i){
+    return '<div class="sub"><div class="grid2">'+elField(listPath+'.'+i,r,opts)+
+      field('R mesuré (Ω), OL ou SO',inp(listPath+'.'+i+'.v',r.v,{num:1,ph:'ex. 0,8'}))+'</div>'+
+      '<div class="spread">'+vbox(vprefix+'.'+i)+'<button type="button" class="btn small ghost danger" data-del="'+listPath+'.'+i+'">Retirer</button></div></div>';
+  }).join('');
+}
+function stepLep(d){
+  return HORS_TENSION+screen('Sur le MW9660 · R LOW (hors tension)',[
+    '<b>Couper le courant</b> au disjoncteur général','Menu CONTINUITÉ → <b>R LOWΩ</b>, limite <b>2,00 Ω</b>','Cordon tri-filaire : relier <b>N/Bleu</b> et <b>PE/Vert</b>','Cordons bouclés sur eux-mêmes → <b>CAL</b> (R ≈ 0,0 Ω)','Pince <b>vert + bleu</b> sur la barrette de terre (ou la broche de terre d’une prise)','Pince <b>noire</b> sur le tuyau, sur du métal gratté','<b>TEST</b>, puis lire <b>R</b>'])+
+  '<div class="card"><h3>Canalisations (B3.3.4 a) et appareils (B3.3.6)</h3><p class="note">Canalisations : pince sur le tuyau à son arrivée. Appareils (four, lave-vaisselle…) : pince sur la carcasse métallique, appareil branché.</p>'+rowsMeasure('lep',d.lep||[],'lep',LEP_EL)+
+  '<button type="button" class="btn" data-add="lep">＋ Ajouter un tuyau ou un appareil</button>'+
+  '<p class="note">Tapez <span class="mono">SO</span> si la canalisation n’est pas métallique, <span class="mono">OL</span> si l’appareil n’affiche aucune liaison.</p></div>'+photoBlock('lep');
+}
+function stepPrises(d){
+  var P=d.prises, anyNon=P.a1==='non'||P.a2==='non'||P.a3==='non';
+  function q(k,code,txt,ph){
+    return '<div class="check"><div><div class="code">'+code+'</div><div>'+txt+'</div></div>'+seg('prises.'+k,P[k],['oui','non','nv','so'])+
+      (P[k]==='non'?'<div class="rq">'+inp('prises.'+k+'p',P[k+'p'],{ph:ph})+'</div>':'')+'<div class="rq">'+vbox('prises.'+k)+'</div></div>';
+  }
+  return screen('Sur le MW9660 · position Tension',[
+    'Sélecteur sur <b>Tension</b>','Brancher dans chaque prise','<b>U L-PE ≈ 230 V</b> : terre OK · <b>≈ 0 V</b> : pas de terre'])+
+  '<div class="card"><h3>Prises et circuits (B3.3.6)</h3><div>'+
+    q('a1','B3.3.6 a1','Toutes les prises ont une broche de terre','Pièces des prises sans broche')+
+    q('a2','B3.3.6 a2','Toutes les prises avec broche sont reliées à la terre (L-PE ≈ 230 V)','Pièces des prises non reliées')+
+    q('a3','B3.3.6 a3','Tous les circuits hors prises sont reliés à la terre','Circuits concernés (éclairage, chauffe-eau…)')+
+  '</div>'+
+  (anyNon?'<div class="sub"><div class="code mono">B3.3.6.1 · mesure compensatoire</div><div>Les circuits concernés sont-ils protégés par un différentiel 30 mA ?</div>'+seg('prises.mc',P.mc,['oui','non','nv'])+'</div>':'')+
+  '</div>'+photoBlock('prises');
+}
+function stepSdb(d){
+  var rooms=(d.sdb||[]).map(function(r,ri){
+    return '<div class="card"><div class="spread">'+field('Pièce',inp('sdb.'+ri+'.nom',r.nom,{ph:'ex. Salle de bains'}))+'</div>'+
+      '<h3>Liaison équipotentielle (B5.3 a)</h3>'+rowsMeasure('sdb.'+ri+'.el',r.el||[],'sdb.'+ri,SDB_EL)+
+      '<button type="button" class="btn small" data-add="sdb.'+ri+'.el">＋ Ajouter une partie métallique</button>'+
+      '<div class="check" style="border-top:1px solid var(--line)"><div><div class="code">B6.3.1 a</div><div>Matériel électrique respectant les zones de la pièce</div></div>'+seg('sdb.'+ri+'.zones',r.zones)+
+      (r.zones==='non'?'<div class="rq">'+inp('sdb.'+ri+'.zonesRq',r.zonesRq,{ph:'Ce que vous avez vu'})+'</div>':'')+'<div class="rq">'+vbox('sdb.'+ri+'.z')+'</div></div>'+
+      '<button type="button" class="btn small ghost danger" data-del="sdb.'+ri+'">Retirer cette pièce</button></div>';
+  }).join('');
+  return HORS_TENSION+screen('Sur le MW9660 · R LOW (hors tension)',[
+    '<b>Courant toujours coupé</b> au disjoncteur général','Menu CONTINUITÉ → <b>R LOWΩ</b>, limite 2,00 Ω (cordons déjà compensés par CAL)','Pince <b>vert + bleu</b> sur la broche de terre d’une prise de la pièce','Pince <b>noire</b> sur chaque partie métallique (gratter la peinture)','<b>TEST</b> : <b>2 Ω</b> au plus'])+
+    rooms+'<button type="button" class="btn" data-add="sdb">＋ Ajouter une salle d’eau</button>'+photoBlock('sdb');
+}
+function stepPiscine(d){
+  if(!d.piscine)d.piscine=newPiscine();
+  var P=d.piscine;
+  var h='<div class="card"><h3>Piscine privée (B10)</h3>'+
+    '<div class="row"><span class="note">Y a-t-il une piscine ?</span>'+seg('piscine.presente',P.presente,['oui','non'])+'</div>';
+  if(P.presente!=='oui') return h+'<p class="note">Sans piscine, toute la partie B10 sera « sans objet » dans LICIEL.</p></div>';
+  h+='<div class="grid2">'+field('Type de piscine',sel('piscine.type',P.type,[['','Choisir…'],['enterree','Enterrée'],['horssol','Hors sol, fixe'],['demontable','Hors sol, démontable']],1))+
+     field('Local technique : où, à quelle distance du bord ?',inp('piscine.local',P.local,{ph:'ex. abri de jardin, 6 m du bord'}))+'</div>'+
+     (P.type==='demontable'?'<div class="tip">Piscine démontable branchée sur une prise : notez-le et prenez une photo. Vérifiez quand même la prise et son 30 mA.</div>':'')+
+     '<div class="tip">Les zones : à moins de <b>2 m</b> du bord, aucune prise ni interrupteur ; de <b>2 à 3,5 m</b>, prises seulement avec un 30 mA.</div></div>';
+  h+='<div class="card"><h3>Protection 30 mA</h3><div class="check"><div><div class="code">B10.3.1 a</div><div>Les circuits de la piscine (pompe, éclairage, prises proches) sont protégés par un différentiel 30 mA</div></div>'+
+     seg('piscine.ddr30',P.ddr30,['oui','non','nv'])+'<div class="rq">'+vbox('pis.ddr')+'</div></div>'+
+     '<p class="note">Faites l’essai DDR i de ce 30 mA et notez-le aussi à l’étape « Différentiels » (bouton « Ajouter un différentiel »).</p></div>';
+  h+='<div class="card"><h3>Ce que vous voyez autour du bassin</h3><div>'+checkRows('piscine',P,PISC,'pis')+'</div></div>';
+  return h+HORS_TENSION+screen('Sur le MW9660 · R LOW (hors tension)',[
+    '<b>Courant coupé</b> (disjoncteur général ou celui de la piscine)','Menu CONTINUITÉ → <b>R LOWΩ</b>, limite 2,00 Ω (cordons compensés par CAL)','Pince <b>vert + bleu</b> sur la terre (barrette du coffret de la piscine ou broche de terre d’une prise)','Pince <b>noire</b> sur chaque élément métallique (gratter la peinture)','<b>TEST</b> : <b>2 Ω</b> au plus'])+
+    '<div class="card"><h3>Liaison des éléments métalliques (B10.3.1 e)</h3>'+rowsMeasure('piscine.el',P.el||[],'pis',PISC_EL)+
+    '<button type="button" class="btn small" data-add="piscine.el">＋ Ajouter un élément</button>'+
+    '<p class="note">Tapez <span class="mono">SO</span> si l’élément n’est pas métallique.</p></div>'+photoBlock('piscine');
+}
+function stepCircuits(d){
+  var rows=(d.circuits||[]).map(function(c,i){
+    return '<div class="sub"><div class="grid2">'+field('Circuit',inp('circuits.'+i+'.nom',c.nom,{ph:'ex. Prises cuisine'}))+
+      field('Protection',sel('circuits.'+i+'.type',c.type,[['disj','Disjoncteur'],['fus','Fusible']]))+
+      field('Calibre (A)',inp('circuits.'+i+'.cal',c.cal,{num:1,ph:'ex. 16'}))+
+      field('Fil',sel('circuits.'+i+'.sec',c.sec,SECTIONS))+'</div>'+
+      '<div class="spread">'+vbox('circ.'+i)+'<button type="button" class="btn small ghost danger" data-del="circuits.'+i+'">Retirer</button></div></div>';
+  }).join('');
+  return '<div class="card"><h3>Disjoncteur adapté au fil (B4.3 e)</h3><p class="note">Lisez le calibre (C16 = 16 A) et la grosseur du fil, circuit par circuit.</p>'+
+    '<div class="tbl"><table class="lim"><thead><tr><th>Fil</th><th>Disjoncteur max</th><th>Fusible max</th></tr></thead><tbody>'+
+    ['1.5','2.5','4','6'].map(function(s){return '<tr><td>'+s.replace('.',',')+' mm²</td><td>'+LIM.disj[s]+' A</td><td>'+LIM.fus[s]+' A</td></tr>';}).join('')+
+    '</tbody></table></div>'+rows+'<button type="button" class="btn" data-add="circuits">＋ Ajouter un circuit</button></div>'+photoBlock('circuits');
+}
+function stepVisuel(d){
+  return VISUEL.map(function(g){
+    return '<div class="card"><h3>'+esc(g.g)+'</h3><div>'+checkRows('visuel',d.visuel,g.items,'vis',g.info)+'</div></div>';
+  }).join('')+photoBlock('visuel');
+}
+function stepRecap(d){
+  var A=analyse(d);
+  function list(arr,cls){ if(!arr.length)return '<p class="note">Rien.</p>';
+    return '<ul class="list">'+arr.map(function(a){return '<li><span class="code '+(cls||'')+'">'+esc(a.code)+'</span><span>'+esc(a.t)+'</span></li>';}).join('')+'</ul>'; }
+  var nbPh=(d.photos||[]).length;
+  return '<div class="card"><div class="spread"><h3>'+esc(d.client||'Sans nom')+'</h3><span class="pill '+(A.anom.length?'bad':'ok')+'">'+A.anom.length+' anomalie'+(A.anom.length>1?'s':'')+'</span></div>'+
+    '<div class="note">'+esc(d.adresse||'')+' · '+(d.type==='location'?'Location':'Vente')+' · '+esc(d.date||'')+' · '+nbPh+' photo'+(nbPh>1?'s':'')+'</div></div>'+
+    ((d.photos||[]).some(function(p){return p.etape==='agcp';})?'':'<div class="danger-box">Photo du compteur manquante : étape « Disjoncteur EDF ».</div>')+
+    '<div class="card"><h3>Anomalies</h3>'+list(A.anom)+'</div>'+
+    (A.mc.length?'<div class="card"><h3>Mesures compensatoires</h3>'+list(A.mc)+'</div>':'')+
+    '<div class="card"><h3>Non vérifiable (E2)</h3>'+list(A.nv)+'</div>'+
+    '<div class="card"><h3>Informations complémentaires (B11)</h3>'+list(A.ic)+'</div>'+
+    '<div class="card"><h3>Visite terminée ?</h3><p class="note">Une fois terminée, appuyez sur « Envoyer cette visite » : un fichier est créé avec les mesures et les photos. Envoyez-le par mail à l’agent Électricité, puis dites-lui : « le dossier '+esc(d.client||'…')+' est prêt ».</p>'+
+      '<div class="dl"><button type="button" class="btn" data-export="1">⬆ Envoyer cette visite</button><p class="note" id="expMsg" aria-live="polite"></p></div>'+
+      '<div class="row">'+(d.statut==='terminee'
+        ?'<span class="pill ok">Terminée</span><button type="button" class="btn small" data-statut="en_cours">Rouvrir</button>'
+        :'<button type="button" class="btn pri" data-statut="terminee">Marquer comme terminée</button>')+'</div>'+
+    '<p class="note">Les verdicts sont une aide. La décision finale reste celle de la diagnostiqueuse.</p></div>';
+}
+var RENDER={dossier:stepDossier,agcp:stepAgcp,terre:stepTerre,ddr:stepDdr,lep:stepLep,prises:stepPrises,sdb:stepSdb,piscine:stepPiscine,circuits:stepCircuits,visuel:stepVisuel,recap:stepRecap};
+
+/* ---------- Vues ---------- */
+function render(){ if(cur&&draft)renderVisit(); else renderList(); }
+function renderList(){
+  var h='<div class="stack" style="padding-top:12px"><span class="eyebrow">Diag Expert · Électricité</span><div class="spread"><h1>Visite Électricité</h1></div>';
+  if(failed){ app.innerHTML=h+'<div class="card"><p>'+esc(failed)+'</p></div></div>'; return; }
+  h+='<div class="tip">Sans réseau : tout reste enregistré sur la tablette. Après chaque visite, appuyez sur « Envoyer » pour que l’agent reçoive les mesures et les photos.</div>';
+  h+='<form class="card" id="newForm" autocomplete="off"><h3>Nouvelle visite</h3><div class="grid2">'+
+     '<label class="f"><span>Client</span><input id="nv_client" placeholder="Nom du client" required></label>'+
+     '<label class="f"><span>Adresse</span><input id="nv_adresse" placeholder="Adresse du bien"></label></div>'+
+     '<button class="btn pri" type="submit">Commencer la visite</button></form>';
+  h+='<h2>Visites</h2>';
+  if(!loaded) h+='<p class="muted" id="loadMsg">Chargement des visites…</p>';
+  else if(!visits.length) h+='<div class="empty-state"><strong>Aucune visite pour l’instant</strong><span class="muted">Tapez le nom du client ci-dessus, puis « Commencer la visite ». Chaque étape vous guide sur le MW9660.</span></div>';
+  else h+='<div class="stack">'+visits.map(function(x){
+    var A=analyse(x);
+    return '<button type="button" class="visit" data-open="'+esc(x.id)+'"><span class="spread"><strong>'+esc(x.client||'Sans nom')+'</strong>'+
+      (x.statut==='terminee'?'<span class="pill ok">Terminée</span>':'<span class="pill nv">En cours</span>')+'</span>'+
+      '<span class="meta">'+esc(x.adresse||'')+' · '+esc(x.date||'')+' · '+A.anom.length+' anomalie'+(A.anom.length>1?'s':'')+'</span></button>';
+  }).join('')+'</div>';
+  h+='<div class="card"><h3>Envoyer ou recevoir</h3>'+
+     '<div class="row"><button type="button" class="btn" data-exportall="1"'+(visits.length?'':' disabled')+'>⬆ Envoyer toutes les visites</button>'+
+     '<button type="button" class="btn" data-import="1">⬇ Ouvrir un fichier de l’agent</button></div>'+
+     '<p class="note" id="expMsg" aria-live="polite">'+esc(listMsg)+'</p>'+
+     '<p class="note">« Ouvrir un fichier de l’agent » sert à charger une visite préparée d’avance par l’agent.</p></div>';
+  app.innerHTML=h+'</div>';
+}
+function renderVisit(){
+  var A=analyse(draft), s=STEPS[step];
+  var h='<div class="top"><div class="spread"><button type="button" class="btn small ghost" data-back="1">← Visites</button>'+
+    '<span class="save" id="saveSt"></span></div>'+
+    '<div><span class="eyebrow">'+esc(draft.client||'Sans nom')+'</span></div>'+
+    '<nav class="chips" aria-label="Étapes">'+STEPS.map(function(x,i){
+      var n=A.byStep[x.k]||0;
+      return '<button type="button" class="chip'+(i===step?' on':'')+'" data-step="'+i+'"'+(i===step?' aria-current="step"':'')+'>'+(n?'<span class="dot bad"></span>':'')+esc(x.t)+'</button>';
+    }).join('')+'</nav></div>';
+  h+='<div class="stack"><h2>'+esc(s.t)+'</h2><div class="stack" id="stepBody">'+RENDER[s.k](draft)+'</div></div>';
+  h+='<div class="bottom"><div class="in"><button type="button" class="btn" data-step="'+Math.max(0,step-1)+'"'+(step===0?' disabled':'')+'>← Précédent</button>'+
+     (step<STEPS.length-1?'<button type="button" class="btn pri" data-step="'+(step+1)+'">'+esc(STEPS[step+1].t)+' →</button>':'<button type="button" class="btn" data-back="1">Retour aux visites</button>')+'</div></div>';
+  app.innerHTML=h;
+  updateVerdicts(A); showSave(); fillPhotos();
+  var on=app.querySelector('.chip.on'); if(on&&on.scrollIntoView){try{on.scrollIntoView({block:'nearest',inline:'center'});}catch(e){}}
+}
+function rerenderStep(){
+  var y=window.scrollY; renderVisit(); window.scrollTo(0,y);
+}
+function updateVerdicts(A){
+  A=A||analyse(draft);
+  app.querySelectorAll('[data-v]').forEach(function(el){ el.innerHTML=pill(A.v[el.getAttribute('data-v')]); });
+  app.querySelectorAll('.chip').forEach(function(c){
+    var i=+c.getAttribute('data-step'), n=A.byStep[STEPS[i].k]||0, dot=c.querySelector('.dot');
+    if(n&&!dot)c.insertAdjacentHTML('afterbegin','<span class="dot bad"></span>');
+    if(!n&&dot)dot.remove();
+  });
+}
+function showSave(){
+  var el=document.getElementById('saveSt'); if(!el)return;
+  el.textContent= saveState==='ok'?'Enregistré sur la tablette':saveState==='pending'?'Enregistrement…':'Non enregistré, nouvel essai…';
+  el.style.color= saveState==='err'?'var(--bad)':'var(--muted)';
+}
+
+/* ---------- Enregistrement ---------- */
+function touch(){ dirty=true; draft.updatedAt=Date.now(); saveState='pending'; showSave(); clearTimeout(saveTimer); saveTimer=setTimeout(flush,700); }
+function flush(){
+  if(!db||!cur)return;
+  if(saving){ clearTimeout(saveTimer); saveTimer=setTimeout(flush,500); return; }
+  if(!dirty)return;
+  saving=true; dirty=false;
+  var id=cur, body=clone(draft);
+  db.doc('visites/'+id).set(body).then(function(){ saveState=dirty?'pending':'ok'; },function(){ dirty=true; saveState='err'; })
+  .then(function(){ saving=false; showSave(); if(dirty){ clearTimeout(saveTimer); saveTimer=setTimeout(flush,saveState==='err'?3000:700);} });
+}
+
+/* ---------- Événements ---------- */
+app.addEventListener('input',function(e){
+  var t=e.target, p=t.getAttribute&&t.getAttribute('data-p'); if(!p||!draft)return;
+  if(t.tagName==='SELECT')return;
+  setP(draft,p,t.value); touch(); updateVerdicts();
+});
+app.addEventListener('change',function(e){
+  var t=e.target, es=t.getAttribute&&t.getAttribute('data-elsel');
+  if(es&&draft){ var r=getP(draft,es); if(r){ var autre=t.value==='Autre'; if(autre){r.autre=true;r.el='';} else {r.autre=false;r.el=t.value;} touch(); rerenderStep();
+    if(autre){ var box=document.getElementById('i_'+es.replace(/\./g,'_')+'_el'); if(box){ try{box.focus();box.scrollIntoView({block:'center'});}catch(x){} } } } return; }
+  var p=t.getAttribute&&t.getAttribute('data-p'); if(!p||!draft||t.tagName!=='SELECT')return;
+  setP(draft,p,t.value); touch(); updateVerdicts();
+});
+app.addEventListener('submit',function(e){
+  if(e.target.id!=='newForm')return; e.preventDefault();
+  var c=document.getElementById('nv_client').value.trim(), a=document.getElementById('nv_adresse').value.trim();
+  if(!c||!IDB)return;
+  var v=newVisit(c,a);
+  cur=newId(); draft=v; step=0; dirty=true; renderVisit(); flush();
+});
+app.addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b)return;
+  var a;
+  if((a=b.getAttribute('data-open'))!=null){ var x=visits.filter(function(v){return v.id===a;})[0]; if(!x)return;
+    cur=a; draft=clone(x); delete draft.id; step=0; dirty=false; saveState='ok'; renderVisit(); window.scrollTo(0,0); return; }
+  if(b.hasAttribute('data-back')){ flush(); cur=null; draft=null; renderList(); window.scrollTo(0,0); return; }
+  if((a=b.getAttribute('data-step'))!=null){ step=+a; renderVisit(); window.scrollTo(0,0); return; }
+  function info(t,bad){var m=document.getElementById('expMsg');if(m){m.textContent=t;m.className=bad?'errmsg':'okmsg';}}
+  if(b.hasAttribute('data-exportall')){ listMsg=''; exportVisits(null,info); return; }
+  if(b.hasAttribute('data-import')){ listMsg=''; impIn.click(); return; }
+  if(b.hasAttribute('data-export')&&cur){ var id0=cur; if(dirty){ clearTimeout(saveTimer); flush(); }
+    setTimeout(function(){exportVisits([id0],info);},300); return; }
+  if(!draft)return;
+  if((a=b.getAttribute('data-seg'))!=null){ var val=b.getAttribute('data-val'); setP(draft,a,getP(draft,a)===val?null:val); touch(); rerenderStep(); return; }
+  if((a=b.getAttribute('data-add'))!=null){
+    var arr=getP(draft,a); if(!Array.isArray(arr)){arr=[];setP(draft,a,arr);}
+    if(a==='ddr')arr.push({nom:'',sens:'30',protege:'partie',i:'',coupe:null,bouton:null});
+    else if(a==='lep')arr.push({el:'',v:''});
+    else if(a==='circuits')arr.push({nom:'',type:'disj',cal:'',sec:'2.5'});
+    else if(a==='sdb')arr.push({nom:'Salle d’eau',el:[{el:'Eau froide',v:''},{el:'Eau chaude',v:''}],zones:null,zonesRq:''});
+    else arr.push({el:'',v:''});
+    touch(); rerenderStep(); return; }
+  if((a=b.getAttribute('data-del'))!=null){
+    if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Confirmer ?'; return; }
+    var parts=a.split('.'), idx=+parts.pop(), list=getP(draft,parts.join('.')); if(Array.isArray(list))list.splice(idx,1);
+    touch(); rerenderStep(); return; }
+  if(b.hasAttribute('data-delvisit')){
+    if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Confirmer : supprimer définitivement « '+(draft.client||'Sans nom')+' »'; return; }
+    var vid=cur, ph=(draft.photos||[]).slice(); b.disabled=true; b.textContent='Suppression…';
+    clearTimeout(saveTimer); dirty=false;
+    db.doc('visites/'+vid).delete().then(function(){
+      if(assets)ph.forEach(function(p){assets.delete(p.id).catch(function(){});});
+      cur=null; draft=null; renderList(); window.scrollTo(0,0);
+    },function(){ b.disabled=false; b.textContent='La suppression a échoué, réessayer'; b.removeAttribute('data-sure'); });
+    return; }
+  if((a=b.getAttribute('data-statut'))!=null){ draft.statut=a; touch(); rerenderStep(); return; }
+  if((a=b.getAttribute('data-photo'))!=null){ fileIn.setAttribute('data-step',a); fileIn.value=''; fileIn.click(); return; }
+  if((a=b.getAttribute('data-delphoto'))!=null){
+    if(b.getAttribute('data-sure')!=='1'){ b.setAttribute('data-sure','1'); b.textContent='Confirmer ?'; return; }
+    var ph=draft.photos[+a]; draft.photos.splice(+a,1); touch(); rerenderStep();
+    if(ph&&assets)assets.delete(ph.id).catch(function(){});
+    return; }
+});
+
+/* ---------- Photos ---------- */
+function shrink(file){
+  return new Promise(function(res){
+    if(!window.createImageBitmap){res(file);return;}
+    createImageBitmap(file).then(function(bmp){
+      var m=1800, r=Math.min(1,m/Math.max(bmp.width,bmp.height));
+      var c=document.createElement('canvas'); c.width=Math.round(bmp.width*r); c.height=Math.round(bmp.height*r);
+      c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+      c.toBlob(function(b){res(b||file);},'image/jpeg',0.82);
+    },function(){res(file);});
+  });
+}
+fileIn.addEventListener('change',function(){
+  var f=fileIn.files&&fileIn.files[0], k=fileIn.getAttribute('data-step'); if(!f||!assets||!draft)return;
+  var id=cur, btn=app.querySelector('[data-photo="'+k+'"]'); if(btn){btn.disabled=true;btn.textContent='Envoi…';}
+  shrink(f).then(function(blob){
+    var type=blob.type&&/^image\/(jpeg|png|webp|gif)$/.test(blob.type)?blob.type:'image/jpeg';
+    return assets.upload(blob,{type:type});
+  }).then(function(r){
+    if(cur!==id||!draft)return;
+    draft.photos=draft.photos||[]; draft.photos.push({id:r.id,etape:k,legende:'',at:Date.now()});
+    touch(); rerenderStep();
+  },function(err){
+    if(btn){btn.disabled=false;btn.textContent='Échec, réessayer';}
+    var msg=err&&err.code==='too_large'?'Photo trop lourde.':err&&err.code==='quota_or_state'?'Espace photos plein.':'La photo n’a pas pu être envoyée.';
+    var box=document.createElement('p'); box.className='note'; box.style.color='var(--bad)'; box.textContent=msg;
+    if(btn&&btn.parentNode)btn.parentNode.appendChild(box);
+  });
+});
+
+/* ---------- Démarrage ---------- */
+renderList();
+try{ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist(); }catch(e){}
+idbOpen().then(function(d){
+  IDB=d;
+  return idbAll('visites');
+}).then(function(rows){
+  visits=rows.map(function(r){var o=r.v||{}; o.id=r.k; return o;}); sortVisits();
+  loaded=true; renderList();
+},function(){
+  failed='La mémoire de la tablette n’est pas disponible (navigation privée ?). Ouvrez l’application normalement.'; renderList();
+});
+window.addEventListener('pagehide',function(){ if(dirty)flush(); });
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='hidden'&&dirty)flush(); });
+})();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body></html>
